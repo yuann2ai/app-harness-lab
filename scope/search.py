@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 
 def normalize(text):
@@ -114,6 +114,8 @@ def public_doc(item):
 def render(question, docs, selected, trace):
     """Selection may only control ordered IDs. Text and amounts are never model-generated."""
     index = {d["id"]: d for d in docs if d["published"]}
+    # A truncated or ranked set can hide a duplicate from the answer renderer.
+    components = Counter((d["topic"], d["owner"]) for d in index.values() if d["slot"])
     ordered = [index[x] for x in dict.fromkeys(selected) if x in index]
     lines = []
     money = defaultdict(list)
@@ -136,8 +138,8 @@ def render(question, docs, selected, trace):
         if d["slot"]:
             money[(d["topic"], d["owner"])].append((d, number))
     totals = []
-    for (topic, _), pairs in money.items():
-        if len(pairs) == 2 and {d["slot"] for d, _ in pairs} == {"A", "B"}:
+    for (topic, owner), pairs in money.items():
+        if components[topic, owner] == len(pairs) == 2 and {d["slot"] for d, _ in pairs} == {"A", "B"}:
             totals.append(
                 {
                     "topic": topic,

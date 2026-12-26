@@ -41,6 +41,17 @@ def past(db, person, rid):
     return found
 
 
+def inbox_status(db, person):
+    return dict(
+        db.execute(
+            """SELECT COUNT(*) AS requests, COUNT(resolved) AS resolved,
+                  COUNT(CASE WHEN recipient=? AND state='pending' THEN 1 END) AS pending
+           FROM requests WHERE creator=? OR recipient=?""",
+            (person, person, person),
+        ).fetchone()
+    )
+
+
 def create_app(path, demo=False, runtime=None):
     database = Database(path, demo)
     ai = runtime or Runtime()
@@ -116,9 +127,7 @@ def create_app(path, demo=False, runtime=None):
                            ORDER BY pinned DESC,created DESC LIMIT 60""",
                     (p,),
                 ),
-                pending=db.execute(
-                    "SELECT count(*) FROM requests WHERE recipient=? AND state='pending'", (p,)
-                ).fetchone()[0],
+                **inbox_status(db, p),
             )
             return base
 
@@ -129,12 +138,7 @@ def create_app(path, demo=False, runtime=None):
             return {
                 "version": version(db),
                 "engine": ai.status(),
-                "requests": db.execute(
-                    "SELECT COUNT(*) FROM requests WHERE creator=? OR recipient=?", (p, p)
-                ).fetchone()[0],
-                "pending": db.execute(
-                    "SELECT COUNT(*) FROM requests WHERE recipient=? AND state='pending'", (p,)
-                ).fetchone()[0],
+                **inbox_status(db, p),
             }
 
     @app.post("/api/login")

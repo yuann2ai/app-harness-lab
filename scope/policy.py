@@ -59,6 +59,7 @@ def visible(db, person, doc=None, *, answers=False):
 
 
 def document(db, person, doc):
+    require(isinstance(doc, str) and doc, 422, "대상 문서를 선택하세요.")
     found = visible(db, person, doc)
     require(found, 404, "문서를 찾을 수 없습니다.")
     return found[0]
@@ -118,10 +119,9 @@ def impact(db, changes):
     old = {g["id"]: g["priority"] for g in grades(db)}
     new = {g["id"]: g["priority"] for g in changes["grades"]}
     result = {}
-    for (
-        row
-    ) in db.execute(f"""SELECT p.id,p.name,p.grade_id AS user_grade,d.grade_id AS doc_grade,d.published
-                           {RELATION} WHERE {SCOPE}"""):
+    pairs = db.execute(f"""SELECT p.id,p.name,p.grade_id AS user_grade,d.grade_id AS doc_grade
+                           {RELATION} WHERE {SCOPE}""")
+    for row in pairs:
         uid = row["id"]
         before = old[row["user_grade"]] >= old[row["doc_grade"]]
         after = new[changes["assignments"][uid]] >= new[row["doc_grade"]]
