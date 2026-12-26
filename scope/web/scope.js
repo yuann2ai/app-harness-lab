@@ -41,6 +41,7 @@ const icons = {
   menu: "M3 6h18M3 12h18M3 18h18",
   copy: "M9 9h12v12H9zM15 5V3H3v12h2",
   download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+  print: "M6 8V3h12v5m-12 9H3V8h18v9h-3M6 14h12v7H6zM17 11h1",
   edit: "m4 15 12-12 5 5-12 12-6 1 1-6ZM14 5l5 5",
   send: "M3 10 21 3l-7 18-3-8-8-3Zm8 3L21 3",
   bot: "M9 3q0 8-7 8 7 0 7 9 0-9 7-9-7 0-7-8ZM18 12q0 5-4 5 4 0 4 5 0-5 4-5-4 0-4-5ZM18 2v5m-2.5-2.5h5",
@@ -191,18 +192,44 @@ function clearSensitive() {
   $("toast").hidden = true;
 }
 function historyList() {
-  const rows = st.history.filter((r) => !savedOnly || r.pinned);
+  const groups = new Map();
+  for (const r of st.history) {
+    if (savedOnly && !r.pinned) continue;
+    if (!groups.has(r.prompt)) groups.set(r.prompt, []);
+    groups.get(r.prompt).push(r);
+  }
+  const rendered = [];
+  for (const [q, rows] of groups) {
+    rows.sort((a, b) => b.created.localeCompare(a.created));
+    const recent = rows[0];
+    const selected = rows.some((r) => r.id === answer?.id);
+    const pinned = rows.some((r) => r.pinned);
+    const title = btn(
+      "history",
+      icon(pinned ? "star" : "clock", 14) + `<span>${esc(q)}</span>`,
+      "history-row",
+      recent.id,
+    );
+    const more =
+      rows.length > 1
+        ? btn("versions", String(rows.length), "runs", recent.id, "같은 질문의 답변 " + rows.length + "건 보기")
+        : "";
+    rendered.push(`<div class="history-group ${selected ? "on" : ""}">${title}${more}</div>`);
+  }
   return (
-    rows
-      .map((r) =>
-        btn(
-          "history",
-          icon(r.pinned ? "star" : "clock", 14) + `<span>${esc(r.prompt)}</span>`,
-          "history-row " + (answer?.id === r.id ? "on" : ""),
-          r.id,
-        ),
-      )
-      .join("") || `<p class="muted">${savedOnly ? "저장한 질문이 없습니다." : "아직 질문이 없습니다."}</p>`
+    rendered.join("") ||
+    `<p class="muted">${savedOnly ? "저장한 질문이 없습니다." : "아직 질문이 없습니다."}</p>`
+  );
+}
+function previousAnswers(id) {
+  const q = st.history.find((r) => r.id === id)?.prompt;
+  if (!q) return;
+  const rows = st.history
+    .filter((r) => r.prompt === q && (!savedOnly || r.pinned))
+    .sort((a, b) => b.created.localeCompare(a.created));
+  modal(
+    "같은 질문의 이전 답변",
+    `<p class="faded">${esc(q)}</p><div class="actors">${rows.map((r, i) => btn("history", icon(r.pinned ? "star" : "clock", 15) + `<span class="grow">${time(r.created)}</span>${i === 0 ? chip("최신", "good") : ""}${icon(r.id === answer?.id ? "check" : "right", 15)}`, "actor " + (r.id === answer?.id ? "current" : ""), r.id)).join("")}</div><p class="hint">이전 답변을 열 때도 현재 문서와 권한을 다시 확인합니다.</p>`,
   );
 }
 function topStatus() {
@@ -267,7 +294,7 @@ function sourceRow(i) {
   return btn(
     "doc",
     `<span class="file-icon ${i.slot ? "cost" : ""}">${icon(i.slot ? "grid" : "docs", 20)}</span>
- <span class="grow"><b>${i.ref}. ${esc(d.title)}</b><small>${esc(d.team)} &nbsp;·&nbsp; ${esc(d.label)}</small></span>${icon("right", 15)}`,
+ <span class="grow"><b>${i.ref}. ${esc(d.title)}</b><small>${esc(d.team)} &nbsp;·&nbsp; ${esc(d.label)}<span class="paper-only"> · 버전 ${d.rev} · ${day(d.updated)}</span></small></span>${icon("right", 15)}`,
     "source",
     d.id,
   );
@@ -334,13 +361,13 @@ function showAnswer() {
      : ""
  }
  ${!results.length ? `<div class="nothing">${icon("search", 25)}<h3>일치하는 근거를 찾지 못했습니다</h3><p>프로젝트명이나 문서의 핵심 단어로 다시 질문하거나 담당자에게 열람을 요청하세요.</p></div>` : ""}
- <footer class="between answer-foot"><div class="row">${results.length ? ib("copy", "copy", "답변 복사") + ib("download", "download", "근거 포함 텍스트 저장") : ""}${ib("again", "refresh", "다시 질문")}</div>${btn("request", icon("lock", 14) + "열람 요청", "text-btn")}</footer>`;
+ <footer class="between answer-foot"><div class="row">${results.length ? ib("copy", "copy", "답변 복사") + ib("download", "download", "근거 포함 텍스트 저장") + ib("print", "print", "인쇄 또는 PDF 저장") : ""}${ib("again", "refresh", "다시 질문")}</div>${btn("request", icon("lock", 14) + "열람 요청", "text-btn")}</footer>`;
   return `<div class="ask-grid"><div class="chatmain">
- <div class="conversation"><div class="between qmeta"><span class="row">${icon("chat", 15)}${busy ? "새 질문" : time(answer.created)}</span><div class="row">${busy ? "" : ib("pin", "star", answer.pinned ? "저장 해제" : "질문 저장", "", answer.pinned ? "gold" : "") + ib("delete", "trash", "질문 삭제")}</div></div>
+ <div class="conversation"><header class="print-head"><strong>Scope</strong><span>${st.demo ? "가상 자료 · " : ""}${esc(st.me.team)} ${esc(st.me.title)} · ${esc(st.me.label)} · ${busy ? "" : day(answer.created)}</span></header><div class="between qmeta"><span class="row">${icon("chat", 15)}${busy ? "새 질문" : time(answer.created)}</span><div class="row">${busy ? "" : ib("pin", "star", answer.pinned ? "저장 해제" : "질문 저장", "", answer.pinned ? "gold" : "") + ib("delete", "trash", "질문 삭제")}</div></div>
  <h1>${esc(title)}</h1><article class="answer-card" aria-live="polite">${busy ? `<div class="progress">${icon("bot", 22)}<b>열람 가능한 근거를 찾고 있습니다</b><span class="loader"></span></div><p class="faded">${ai ? "모델 대기 상태에서는 첫 응답에 시간이 걸릴 수 있습니다." : "게시된 자료에서 일치하는 내용을 찾습니다."}</p>` : standard}</article></div>
  ${composer()}</div>
  <aside class="rail">
- ${results.length && !busy ? `<section class="evidence"><div class="between"><h3>답변 근거 <i class="num">${results.length}</i></h3>${btn("nav", "문서함 " + icon("right", 13), "text-btn", "docs")}</div>${results.map(sourceRow).join("")}</section>` : ""}
+ ${results.length && !busy ? `<section class="evidence"><div class="between"><h3>답변 근거 <i class="num">${results.length}</i></h3>${btn("nav", "문서함 " + icon("right", 13), "text-btn", "docs")}</div>${results.map(sourceRow).join("")}</section><p class="paper-only print-tip">이 출력물에는 발급 시점의 열람 범위가 반영됩니다. 공유 전 수신자의 열람 권한을 확인하세요.</p>` : ""}
  ${!busy ? switchBox() : ""}
  ${st.demo && !busy ? `<section class="examples"><h3>추천 질문</h3>${suggestionRows()}</section>` : ""}
  </aside></div>`;
@@ -951,8 +978,10 @@ async function onAction(a, v, t) {
   }
   if (a === "sample") return submitQuestion(v);
   if (a === "again") return submitQuestion(answer.question);
+  if (a === "versions") return previousAnswers(v);
   if (a === "history") {
     if (dirty && !confirm("저장하지 않은 변경사항을 취소할까요?")) return;
+    dismiss();
     return recall(v);
   }
   if (a === "pin") {
@@ -981,15 +1010,20 @@ async function onAction(a, v, t) {
     );
     return;
   }
-  if (a === "copy" || a === "download") {
+  if (a === "copy" || a === "download" || a === "print") {
     const fresh = await call("history/" + answer.id);
+    if (view !== "ask" || fresh.id !== answer?.id) return;
     if (fresh.version !== answer.version) {
       answer = fresh;
       await updateView();
       toast("권한이 변경되어 답변을 갱신했습니다. 다시 확인하세요.");
       return;
     }
-    if (a === "copy") {
+    if (a === "print") {
+      answer = fresh;
+      draw();
+      window.print();
+    } else if (a === "copy") {
       await navigator.clipboard.writeText(fresh.text);
       toast("답변과 근거를 복사했습니다.");
     } else {

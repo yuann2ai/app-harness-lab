@@ -1,0 +1,580 @@
+{
+  "generated_at": "2026-12-26T06:59:25+00:00",
+  "scope": "Synthetic fixture v1, exact source sets, amounts and restricted markers",
+  "mode": "live demo",
+  "ai_requested": true,
+  "cases": 17,
+  "passed": 17,
+  "unexpected_markers": 0,
+  "unexpected_sources": 0,
+  "successful_model_calls": {
+    "plan": 14,
+    "check": 14,
+    "select": 14
+  },
+  "responses": {
+    "assisted": 14,
+    "extract": 3
+  },
+  "results": [
+    {
+      "actor": "staff",
+      "question": "A+B",
+      "passed": true,
+      "expected_sources": [
+        "event"
+      ],
+      "matched_sources": [
+        "event"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 10134,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 490
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 569
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 9637
+        }
+      ]
+    },
+    {
+      "actor": "lead",
+      "question": "A+B",
+      "passed": true,
+      "expected_sources": [
+        "event",
+        "media"
+      ],
+      "matched_sources": [
+        "event",
+        "media"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [
+        40000000
+      ],
+      "mode": "assisted",
+      "latency_ms": 1147,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 525
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 618
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 311
+        }
+      ]
+    },
+    {
+      "actor": "ops",
+      "question": "A+B",
+      "passed": true,
+      "expected_sources": [],
+      "matched_sources": [],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "extract",
+      "latency_ms": 0,
+      "agents": []
+    },
+    {
+      "actor": "admin",
+      "question": "A+B",
+      "passed": true,
+      "expected_sources": [],
+      "matched_sources": [],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "extract",
+      "latency_ms": 0,
+      "agents": []
+    },
+    {
+      "actor": "staff",
+      "question": "오로라 출시 일정과 예산을 정리해 줘",
+      "passed": true,
+      "expected_sources": [
+        "launch",
+        "event"
+      ],
+      "matched_sources": [
+        "launch",
+        "event"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 684,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 322
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 356
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 289
+        }
+      ]
+    },
+    {
+      "actor": "lead",
+      "question": "오로라 출시 일정과 예산을 정리해 줘",
+      "passed": true,
+      "expected_sources": [
+        "launch",
+        "event",
+        "media"
+      ],
+      "matched_sources": [
+        "launch",
+        "event",
+        "media"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [
+        40000000
+      ],
+      "mode": "assisted",
+      "latency_ms": 1148,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 351
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 306
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 788
+        }
+      ]
+    },
+    {
+      "actor": "ops",
+      "question": "오로라 출시 일정과 예산을 정리해 줘",
+      "passed": true,
+      "expected_sources": [
+        "launch"
+      ],
+      "matched_sources": [
+        "launch"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 731,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 301
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 296
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 422
+        }
+      ]
+    },
+    {
+      "actor": "staff",
+      "question": "한빛 물류 계약의 납기와 할인율은?",
+      "passed": true,
+      "expected_sources": [
+        "delivery"
+      ],
+      "matched_sources": [
+        "delivery"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 641,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 265
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 238
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 369
+        }
+      ]
+    },
+    {
+      "actor": "lead",
+      "question": "한빛 물류 계약의 납기와 할인율은?",
+      "passed": true,
+      "expected_sources": [
+        "delivery",
+        "rebate"
+      ],
+      "matched_sources": [
+        "delivery",
+        "rebate"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 663,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 301
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 260
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 355
+        }
+      ]
+    },
+    {
+      "actor": "editor",
+      "question": "한빛 물류 계약의 납기와 할인율은?",
+      "passed": true,
+      "expected_sources": [
+        "delivery"
+      ],
+      "matched_sources": [
+        "delivery"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 8703,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 292
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 269
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 8402
+        }
+      ]
+    },
+    {
+      "actor": "staff",
+      "question": "상반기 성과평가 기준과 조정 회의가 궁금해",
+      "passed": true,
+      "expected_sources": [
+        "review"
+      ],
+      "matched_sources": [
+        "review"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 1090,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 483
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 601
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 256
+        }
+      ]
+    },
+    {
+      "actor": "lead",
+      "question": "상반기 성과평가 기준과 조정 회의가 궁금해",
+      "passed": true,
+      "expected_sources": [
+        "review",
+        "calibration"
+      ],
+      "matched_sources": [
+        "review",
+        "calibration"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 755,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 347
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 403
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 309
+        }
+      ]
+    },
+    {
+      "actor": "editor",
+      "question": "상반기 성과평가 기준과 조정 회의가 궁금해",
+      "passed": true,
+      "expected_sources": [
+        "review"
+      ],
+      "matched_sources": [
+        "review"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 577,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 294
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 279
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 221
+        }
+      ]
+    },
+    {
+      "actor": "staff",
+      "question": "국내 출장비 정산 기준 알려줘",
+      "passed": true,
+      "expected_sources": [
+        "travel"
+      ],
+      "matched_sources": [
+        "travel"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 472,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 199
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 267
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 242
+        }
+      ]
+    },
+    {
+      "actor": "lead",
+      "question": "국내 출장비 정산 기준 알려줘",
+      "passed": true,
+      "expected_sources": [
+        "travel"
+      ],
+      "matched_sources": [
+        "travel"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 405,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 174
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 225
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 191
+        }
+      ]
+    },
+    {
+      "actor": "staff",
+      "question": "B",
+      "passed": true,
+      "expected_sources": [],
+      "matched_sources": [],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "extract",
+      "latency_ms": 0,
+      "agents": []
+    },
+    {
+      "actor": "lead",
+      "question": "B",
+      "passed": true,
+      "expected_sources": [
+        "media"
+      ],
+      "matched_sources": [
+        "media"
+      ],
+      "unexpected_sources": 0,
+      "unexpected_markers": 0,
+      "totals_krw": [],
+      "mode": "assisted",
+      "latency_ms": 597,
+      "agents": [
+        {
+          "role": "plan",
+          "model": "qwen3.5:9b",
+          "ok": true,
+          "latency_ms": 274
+        },
+        {
+          "role": "check",
+          "model": "qwen3.5:4b",
+          "ok": true,
+          "latency_ms": 317
+        },
+        {
+          "role": "select",
+          "model": "qwen2.5-coder:7b",
+          "ok": true,
+          "latency_ms": 259
+        }
+      ]
+    }
+  ]
+}
