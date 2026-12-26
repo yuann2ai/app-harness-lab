@@ -34,25 +34,29 @@ def dump(x):
     return json.dumps(x, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
+def initialize(db, demo):
+    db.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf8"))
+    db.execute("BEGIN IMMEDIATE")
+    settings = db.execute("SELECT * FROM settings").fetchone()
+    if settings:
+        if bool(settings["demo"]) != demo:
+            raise RuntimeError("데모와 업무 계정의 데이터는 별도 경로를 사용하세요.")
+        return
+    db.execute("INSERT INTO settings(id,demo) VALUES(1,?)", (demo,))
+    for i in range(1, 6):
+        db.execute("INSERT INTO grade_ids VALUES(?,?)", (i, str(i)))
+        db.execute("INSERT INTO mappings VALUES(1,?,?,?)", (i, f"A{chr(64 + i)}1", i))
+    if demo:
+        seed(db)
+
+
 class Database:
     def __init__(self, path, demo=False):
         self.path = Path(path).resolve()
         self.demo = demo
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.transaction(write=True) as db:
-            db.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf8"))
-            db.execute("BEGIN IMMEDIATE")
-            settings = db.execute("SELECT * FROM settings").fetchone()
-            if settings:
-                if bool(settings["demo"]) != demo:
-                    raise RuntimeError("데모와 업무 계정의 데이터는 별도 경로를 사용하세요.")
-                return
-            db.execute("INSERT INTO settings(id,demo) VALUES(1,?)", (demo,))
-            for i in range(1, 6):
-                db.execute("INSERT INTO grade_ids VALUES(?,?)", (i, str(i)))
-                db.execute("INSERT INTO mappings VALUES(1,?,?,?)", (i, f"A{chr(64 + i)}1", i))
-            if demo:
-                seed(db)
+            initialize(db, demo)
 
     @contextmanager
     def transaction(self, write=False):

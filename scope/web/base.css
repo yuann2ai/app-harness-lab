@@ -613,6 +613,21 @@ kbd {
   margin-right: 9px;
   white-space: nowrap;
 }
+.demo.visit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  color: #12634d;
+  background: #e6f6ef;
+  border: 1px solid #cce9dc;
+  border-radius: 999px;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.demo.visit:hover {
+  background: #d4f0e4;
+}
 .account {
   gap: 11px;
   text-align: left;
@@ -2070,6 +2085,17 @@ tr.you td {
   .diff {
     gap: 6px;
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 480px) {
+  .demo.visit {
+    width: 30px;
+    height: 30px;
+    justify-content: center;
+    padding: 0;
+  }
+  .demo.visit span {
+    display: none;
   }
 }
 @media (max-width: 389px) {

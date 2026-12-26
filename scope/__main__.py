@@ -7,7 +7,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-from .cluster import Runtime, peer_ip, worker
+from .cluster import PORT, Runtime, peer_ip, worker
 from .db import Database, Problem
 
 PRIVATE = Path(".scope") / "company.sqlite3"
@@ -27,6 +27,11 @@ def main():
     w = sub.add_parser("worker")
     w.add_argument("role", choices=["plan", "check"])
     w.add_argument("--coordinator", required=True)
+    w.add_argument("--port", type=int, default=PORT)
+    public = sub.add_parser("public-demo", help="Temporary visitor spaces behind an HTTPS tunnel")
+    public.add_argument("--hostname", required=True)
+    public.add_argument("--port", type=int, default=8912)
+    public.add_argument("--relay-socket", type=Path)
     user = sub.add_parser("create-user")
     user.add_argument("--db", type=Path, default=PRIVATE)
     for field in ("login", "name", "team", "title"):
@@ -42,7 +47,7 @@ def main():
     app.add_argument("--reviewer")
     args = cli.parse_args()
     if args.command == "worker":
-        asyncio.run(worker(args.role, peer_ip(args.coordinator)))
+        asyncio.run(worker(args.role, peer_ip(args.coordinator), args.port))
         return
     if args.command == "create-user":
         from .auth import create_person
@@ -74,6 +79,17 @@ def main():
     import uvicorn
 
     from .webapp import create_app
+
+    if args.command == "public-demo":
+        from .relay import PrivateRuntime
+
+        runtime = PrivateRuntime(args.relay_socket) if args.relay_socket else None
+        application = create_app(None, True, runtime, public_host=args.hostname)
+        uvicorn.run(
+            application, host="127.0.0.1", port=args.port, proxy_headers=False, access_log=False,
+            server_header=False, limit_concurrency=96, timeout_keep_alive=5, ws="none",
+        )
+        return
 
     peers = {}
     if args.ai == "cluster":

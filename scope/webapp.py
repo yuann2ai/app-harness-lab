@@ -17,6 +17,7 @@ from . import agents, auth, library, policy, search
 from . import contracts as c
 from .cluster import Runtime
 from .db import Database, Problem, dump, key, match_version, now, require, rows, version
+from .public import IDLE, DemoSpaces
 
 
 def answer(db, person, r):
@@ -52,10 +53,14 @@ def inbox_status(db, person):
     )
 
 
-def create_app(path, demo=False, runtime=None):
-    database = Database(path, demo)
+def create_app(path, demo=False, runtime=None, *, public_host=None):
+    public = public_host is not None
+    if public and (not demo or path is not None):
+        raise ValueError("public access requires a disposable, isolated demo")
+    spaces = DemoSpaces(public_host) if public else None
+    database = spaces if public else Database(path, demo)
     ai = runtime or Runtime()
-    limiter = auth.LoginLimiter()
+    limiter = None if demo else auth.LoginLimiter()
     tx = database.transaction
     queue = asyncio.Semaphore(2)
     static = Path(__file__).parent / "web"
@@ -63,13 +68,18 @@ def create_app(path, demo=False, runtime=None):
     @asynccontextmanager
     async def lifecycle(_):
         await ai.start()
+        if spaces:
+            spaces.start()
         try:
             yield
         finally:
+            if spaces:
+                spaces.stop()
             await ai.stop()
 
     app = FastAPI(title="Scope", lifespan=lifecycle, openapi_url=None, docs_url=None, redoc_url=None)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[public_host] if public else ["127.0.0.1", "localhost"])
+    app.state.public_demo = public
     app.state.database = database
 
     @app.middleware("http")
@@ -78,7 +88,8 @@ def create_app(path, demo=False, runtime=None):
             if req.method not in {"POST", "PUT", "DELETE"}:
                 return Response(status_code=405)
             origin = req.headers.get("origin")
-            if (origin and origin != str(req.base_url).rstrip("/")) or req.headers.get("x-scope") != "1":
+            expected = spaces.origin if public else str(req.base_url).rstrip("/")
+            if ((origin or public) and origin != expected) or req.headers.get("x-scope") != "1":
                 return Response(status_code=403)
             if req.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
                 return Response(status_code=403)
@@ -87,7 +98,13 @@ def create_app(path, demo=False, runtime=None):
             size = req.headers.get("content-length", "")
             if not size.isdigit() or len(size) > 6 or int(size) > 125000:
                 return Response(status_code=413)
-        res = await call_next(req)
+        res = await spaces.serve(req, call_next) if public else await call_next(req)
+        if public:
+            res.headers["Strict-Transport-Security"] = "max-age=86400"
+            res.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+            res.headers["X-Robots-Tag"] = "noindex, nofollow"
+            if res.status_code == 429:
+                res.headers["Retry-After"] = "60"
         res.headers["Cache-Control"] = "private, no-store"
         res.headers["X-Content-Type-Options"] = "nosniff"
         res.headers["Referrer-Policy"] = "no-referrer"
@@ -111,6 +128,8 @@ def create_app(path, demo=False, runtime=None):
         with tx() as db:
             s = auth.session(db, request)
             base = {"demo": demo, "personas": policy.directory(db) if demo else [], "me": None}
+            if public:
+                base["visit_minutes"] = IDLE // 60
             if not s:
                 return base
             p = s["person"]
@@ -159,7 +178,7 @@ def create_app(path, demo=False, runtime=None):
         async def login_demo(request: Request, body: c.Persona, response: Response):
             with tx(True) as db:
                 policy.identity(db, body.person)
-                auth.issue(db, body.person, request.cookies.get(auth.COOKIE, ""), response)
+                auth.issue(db, body.person, request.cookies.get(auth.cookie_name(request), ""), response, public=public)
             return {"ok": True}
 
     @app.post("/api/logout")
@@ -167,10 +186,19 @@ def create_app(path, demo=False, runtime=None):
         with tx(True) as db:
             auth.current(db, request)
             db.execute(
-                "DELETE FROM sessions WHERE digest=?", (auth.digest(request.cookies[auth.COOKIE]),)
+                "DELETE FROM sessions WHERE digest=?", (auth.digest(request.cookies[auth.cookie_name(request)]),)
             )
-        response.delete_cookie(auth.COOKIE, path="/api")
+        response.delete_cookie(auth.cookie_name(request), path="/" if public else "/api", secure=public, samesite="strict")
         return {"ok": True}
+
+    if public:
+        @app.post("/api/demo/reset")
+        async def restart_visit(request: Request, response: Response):
+            with tx() as db:
+                auth.current(db, request)
+            spaces.reset()
+            response.delete_cookie(auth.cookie_name(request), secure=True, httponly=True, samesite="strict")
+            return {"ok": True}
 
     @app.get("/api/documents")
     async def documents(request: Request):

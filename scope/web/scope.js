@@ -155,7 +155,7 @@ function account() {
   if (st.demo)
     modal(
       "체험 계정 전환",
-      `<p class="faded">가상 자료만 있는 로컬 체험 공간입니다. 계정별로 질문 기록이 분리됩니다.</p><div class="actors">${userCards()}</div><p class="hint">체험 질문을 선택했다면 전환한 계정으로 같은 질문을 다시 검색합니다. 직접 작성한 질문은 옮기지 않습니다.</p>`,
+      `<p class="faded">${st.visit_minutes ? "이 브라우저 전용 체험 공간입니다." : "가상 자료만 있는 로컬 체험 공간입니다."} 계정별로 질문 기록이 분리됩니다.</p><div class="actors">${userCards()}</div><p class="hint">체험 질문을 선택했다면 전환한 계정으로 같은 질문을 다시 검색합니다. 직접 작성한 질문은 옮기지 않습니다.</p>`,
     );
   else
     modal(
@@ -265,7 +265,7 @@ function frame(content) {
  <div class="side-bottom">${btn("help", icon("info", 16) + "사용 안내", "help")}<div id="engine-state">${topStatus()}</div></div>
  </aside><div class="window">
  <header class="top between"><div class="row trail">${ib("menu", "menu", "메뉴 열기", "", "phone")}<span>업무 공간</span>${icon("right", 14)}<b>${heading}</b></div>
- <div class="row">${st.demo ? '<span class="demo">체험 공간</span>' : ""}
+ <div class="row">${st.visit_minutes ? btn("visit", icon("info", 14) + "<span>공개 체험</span>", "demo visit", "", "체험 안내 및 초기화") : st.demo ? '<span class="demo">체험 공간</span>' : ""}
  ${btn("account", avatar(m) + `<span class="account-name"><b>${esc(m.name)} · ${esc(m.title)}</b><small>${esc(m.team)} &nbsp; · &nbsp; ${esc(m.label)}</small></span>${icon("down", 15)}`, "account", "", st.demo ? "체험 계정 전환" : "내 계정")}</div></header>
  <main id="main" tabindex="-1" class="${view === "ask" ? "ask" : "page"}">${content}</main>
  </div></div>`;
@@ -306,7 +306,7 @@ function composer() {
  <div class="between bottom"><div class="row">${ready ? btn("ai", icon("bot", 16) + (ai ? "로컬 AI 검색" : "문서 바로 찾기") + icon("down", 13), "model-switch " + (ai ? "on" : ""), "", "검색 방식 선택", chatBusy) : '<span class="faded tiny">문서 바로 찾기</span>'}
  <small class="safe">${icon("shield", 13)} 내 권한으로 검색</small></div>
  <div class="row"><span class="enter">Enter로 전송</span><button class="send" aria-label="질문 보내기" type="submit" ${chatBusy ? "disabled" : ""}>${icon("up", 21)}</button></div></div>
- </form><div class="privacy">답변은 열람 가능한 게시 문서를 기준으로 작성합니다. 중요한 내용은 원문을 확인하세요.</div></div>`;
+ </form><div class="privacy">${st.visit_minutes ? "가상 자료 전용입니다. 개인정보나 실제 업무 자료는 입력하지 마세요." : "답변은 열람 가능한 게시 문서를 기준으로 작성합니다. 중요한 내용은 원문을 확인하세요."}</div></div>`;
 }
 function showAnswer() {
   if (!answer && !chatBusy) {
@@ -755,7 +755,7 @@ function draw() {
 }
 function fail(e) {
   if (e.name === "AbortError") return;
-  if ([401, 409].includes(e.status) && st?.me && /세션|계정이 변경|로그인 상태/.test(e.message)) {
+  if ([401, 409].includes(e.status) && st?.me && /세션|계정이 변경|로그인 상태|체험 시간이 만료/.test(e.message)) {
     clearSensitive();
     st = null;
     init(false).catch(() => toast("연결을 확인하세요."));
@@ -866,13 +866,13 @@ async function chooseActor(person) {
       await go("docs");
       return;
     }
-    await home(shared || examples[0]);
+    await home(shared || examples[0], Boolean(st.visit_minutes && shared && ai));
   } catch (err) {
     await init(false);
     throw err;
   }
 }
-async function home(example) {
+async function home(example, withAI = false) {
   view = "ask";
   const last = example ? st.history.find((r) => r.prompt === example) : st.history[0];
   if (last && (!example || last.prompt === example)) {
@@ -884,14 +884,14 @@ async function home(example) {
     }
   }
   if (st.demo && example) {
-    await submitQuestion(example, false);
+    await submitQuestion(example, withAI);
     return;
   }
   draw();
 }
 async function init(auto = true) {
   st = await call("state");
-  if (!st.me && st.demo && auto) {
+  if (!st.me && st.demo && (auto || st.visit_minutes)) {
     await call("demo", { person: "staff" });
     st = await call("state");
   }
@@ -926,6 +926,31 @@ async function onAction(a, v, t) {
   if (!st?.me) return;
   if (a === "menu") {
     document.querySelector(".layout")?.classList.toggle("expanded");
+    return;
+  }
+  if (a === "visit" && st.visit_minutes) {
+    modal(
+      "공개 체험 안내",
+      `<div class="guide"><h3>같은 질문, 다른 권한</h3><p>사원과 팀장으로 전환하며 열람 가능한 문서와 금액을 비교하세요. 보안 등급 화면에서 관리자로 전환하면 등급 변경도 직접 확인할 수 있습니다.</p>
+       <h3>이 브라우저만의 체험 공간</h3><p>이 브라우저의 탭들은 같은 가상 자료와 계정을 사용합니다. 질문 기록과 변경 내용은 ${esc(st.visit_minutes)}분간 사용하지 않거나 서버가 재시작되면 사라집니다.</p>
+       <h3>입력 전 확인</h3><p>개인정보나 실제 회사 자료를 입력하지 마세요. 로컬 AI 검색을 쓰면 질문과 열람 가능한 문서의 일부를 운영자의 사설 GPU에서 처리합니다. 문서 바로 찾기는 모델을 호출하지 않습니다.</p></div>`,
+      btn("reset-visit", icon("refresh", 16) + "체험 초기화") + btn("close", "확인", "btn primary"),
+    );
+    return;
+  }
+  if (a === "reset-visit" && st.visit_minutes) {
+    confirmModal(
+      "체험 공간을 초기화할까요?",
+      "이 브라우저의 질문 기록과 문서, 권한 변경을 모두 지우고 사원 계정으로 다시 시작합니다.",
+      "초기화",
+      async () => {
+        await call("demo/reset", {});
+        clearSensitive();
+        st = null;
+        await init();
+        toast("새 체험 공간을 열었습니다.");
+      },
+    );
     return;
   }
   if (a === "account") {
@@ -1284,6 +1309,9 @@ window.addEventListener("pageshow", (e) => {
   }
 });
 init().catch((e) => {
-  $("app").innerHTML = '<div class="boot">서비스에 연결하지 못했습니다. 새로고침해 주세요.</div>';
+  $("app").innerHTML = '<div class="boot"></div>';
+  $("app").firstElementChild.textContent = e.status === 429 || e.status === 503
+    ? e.message
+    : "서비스에 연결하지 못했습니다. 새로고침해 주세요.";
   fail(e);
 });

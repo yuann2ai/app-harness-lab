@@ -70,7 +70,8 @@ async def close(writer):
 
 
 class Runtime:
-    def __init__(self, ai="off", peers=None):
+    def __init__(self, ai="off", peers=None, *, listen_port=TARGET):
+        self.listen_port = listen_port
         self.ai = ai
         self.enabled = ai != "off"
         self.peers = peers or {}
@@ -111,7 +112,7 @@ class Runtime:
 
     async def start(self):
         if self.ai == "cluster":
-            self.server = await asyncio.start_server(self.accept, "127.0.0.1", TARGET, limit=LIMIT)
+            self.server = await asyncio.start_server(self.accept, "127.0.0.1", self.listen_port, limit=LIMIT)
         if self.enabled:
             self.poller = asyncio.create_task(self.monitor())
 
@@ -192,14 +193,14 @@ async def answer(writer, role, packet):
     await send(writer, {"kind": "reply", "id": packet.get("id"), "answer": output})
 
 
-async def worker(role, host):
+async def worker(role, host, port=PORT):
     if role not in REMOTE:
         raise ValueError("unknown worker")
     while True:
         writer = None
         tasks = []
         try:
-            reader, writer = await asyncio.wait_for(asyncio.open_connection(host, PORT, limit=LIMIT), 10)
+            reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port, limit=LIMIT), 10)
             beat = asyncio.create_task(heartbeat(writer, role))
             tasks.append(beat)
             active = None

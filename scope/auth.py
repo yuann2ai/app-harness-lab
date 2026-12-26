@@ -56,7 +56,11 @@ class LoginLimiter:
         return row["id"]
 
 
-def issue(db, person, old_token, response):
+def cookie_name(request):
+    return "__Host-scope_sid" if request.app.state.public_demo else COOKIE
+
+
+def issue(db, person, old_token, response, *, public=False):
     now = int(time.time())
     db.execute("DELETE FROM sessions WHERE digest=? OR expires<=?", (digest(old_token), now))
     token = secrets.token_urlsafe(40)
@@ -64,12 +68,14 @@ def issue(db, person, old_token, response):
         "INSERT INTO sessions VALUES(?,?,?,?)", (digest(token), person, key(), now + SESSION_SECONDS)
     )
     response.set_cookie(
-        COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite="strict", path="/api"
+        "__Host-scope_sid" if public else COOKIE,
+        token, max_age=None if public else SESSION_SECONDS,
+        httponly=True, samesite="strict", secure=public, path="/" if public else "/api",
     )
 
 
 def session(db, request):
-    token = request.cookies.get(COOKIE, "")
+    token = request.cookies.get(cookie_name(request), "")
     if not token or len(token) > 120:
         return None
     return db.execute(
